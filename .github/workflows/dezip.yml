@@ -1,0 +1,36 @@
+name: dezip
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  dezip:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract archives
+        run: |
+          set -euo pipefail
+          staging="$(mktemp -d)"
+          found=0
+          while IFS= read -r -d '' archive; do
+            found=1
+            case "${archive,,}" in
+              *.zip) unzip -oq "$archive" -d "$staging" ;;
+              *.tar|*.tar.gz|*.tgz) tar -xf "$archive" -C "$staging" ;;
+              *.7z) 7z x -y -o"$staging" "$archive" > /dev/null ;;
+            esac
+          done < <(find . -path ./.git -prune -o -type f \( -iname '*.zip' -o -iname '*.tar' -o -iname '*.tar.gz' -o -iname '*.tgz' -o -iname '*.7z' \) -print0)
+          if [ "$found" -eq 0 ]; then
+            echo "Aucune archive trouvée"
+            exit 1
+          fi
+          rm -rf "$staging/.git" "$staging/.github"
+          find "$staging" -type l -delete
+          cp -a "$staging/." .
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "chore: extract archives"
+          git push
