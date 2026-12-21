@@ -1,4 +1,4 @@
-# Deux Pères
+# Leçon de vie
 
 1. Placez vos modèles dans `assets/` : `pere.glb`, `fils_5.glb`, `fils_8.glb`, `fils_12.glb`, `fils_15.glb`, `fils_18.glb`.
 2. Nommez les animations `marcher`, `tomber`, `relever`.
