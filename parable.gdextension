@@ -1,0 +1,10 @@
+[configuration]
+entry_symbol="parable_init"
+compatibility_minimum="4.5"
+
+[libraries]
+linux.debug.x86_64="res://bin/libparable.linux.template_debug.x86_64.so"
+android.debug.arm64="res://bin/libparable.android.template_debug.arm64.so"
+android.debug.arm32="res://bin/libparable.android.template_debug.arm32.so"
+android.debug.x86_64="res://bin/libparable.android.template_debug.x86_64.so"
+android.debug.x86_32="res://bin/libparable.android.template_debug.x86_32.so"
