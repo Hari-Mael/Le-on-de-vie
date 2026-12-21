@@ -1,0 +1,47 @@
+name: android
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      GODOT_URL: https://github.com/godotengine/godot/releases/download/4.5-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot-cpp
+          ref: "4.5"
+          path: godot-cpp
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pip install scons
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;28.1.13356709" "build-tools;35.0.1" "platforms;android-35"
+      - run: |
+          scons platform=linux target=template_debug arch=x86_64 -j4
+          for arch in arm64 arm32 x86_64 x86_32; do
+            scons platform=android target=template_debug arch=$arch android_api_level=24 -j4
+          done
+      - run: |
+          wget -q $GODOT_URL/Godot_v4.5-stable_linux.x86_64.zip $GODOT_URL/Godot_v4.5-stable_export_templates.tpz
+          unzip -q Godot_v4.5-stable_linux.x86_64.zip -d /tmp/godot
+          unzip -q Godot_v4.5-stable_export_templates.tpz -d /tmp/tpl
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot build
+          mv /tmp/tpl/templates ~/.local/share/godot/export_templates/4.5.stable
+          keytool -genkeypair -keystore /tmp/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Debug"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path="%s"\nexport/android/java_sdk_path="%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.5.tres
+      - run: |
+          /tmp/godot/Godot_v4.5-stable_linux.x86_64 --headless --import
+          /tmp/godot/Godot_v4.5-stable_linux.x86_64 --headless --export-debug Android build/deux-peres.apk
+          test -s build/deux-peres.apk
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deux-peres-apk
+          path: build/deux-peres.apk
